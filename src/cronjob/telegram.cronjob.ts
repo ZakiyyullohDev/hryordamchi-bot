@@ -10,8 +10,10 @@ namespace TelegramCronjob {
     let isResending = false
     
     export async function runner(bot: TelegramBot) {
-        await sendNotComeWarningMessage(bot)
-        await sendNotLeaveWarningMessage(bot)
+        await Promise.allSettled([
+            sendNotComeWarningMessage(bot),
+            sendNotLeaveWarningMessage(bot)
+        ])
     }
     
     export async function resendAttendanceMessages(bot: TelegramBot) {
@@ -27,26 +29,6 @@ namespace TelegramCronjob {
             for (const item of notSendedAttendanceMessages) {
                 try {
                     if (!item.employeeChatId) {
-                        continue;
-                    }
-
-                    try {
-                        await bot.getChat(item.employeeChatId!);
-                    } catch (error) {
-                        if (String(error).includes('bot was blocked by the user')) {
-                            await DatabaseFunctions.update({
-                                data: {
-                                    employeeChatId: null
-                                },
-                                tableName: "employees",
-                                targets: [
-                                    {
-                                        targetColumn: "employeeId",
-                                        targetValue: item.employeeId
-                                    }
-                                ]
-                            });
-                        }
                         continue;
                     }
 
@@ -97,6 +79,20 @@ namespace TelegramCronjob {
                     });
 
                 } catch (error) {
+                    if (String(error).includes('bot was blocked by the user') || String(error).includes('chat not found') || String(error).includes('user is deactivated')) {
+                        await DatabaseFunctions.update({
+                            data: {
+                                employeeChatId: null
+                            },
+                            tableName: "employees",
+                            targets: [
+                                {
+                                    targetColumn: "employeeId",
+                                    targetValue: item.employeeId
+                                }
+                            ]
+                        });
+                    }
                     continue
                 }
             }

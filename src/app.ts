@@ -18,7 +18,8 @@ export default function app(routes: express.Router[]) {
     
     const telegramBotToken: string = EnvLib.getVariable('TELEGRAM_BOT_TOKEN');
     const bot = new TelegramBot(telegramBotToken, {
-        polling: true
+        polling: true,
+        request: { timeout: 30000 } as TelegramBot.ConstructorOptions['request']
     })
 
     function initListener() {
